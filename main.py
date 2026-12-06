@@ -8,6 +8,7 @@ Colecciones:
 Los datos se guardan en datos.json para que no se pierdan al reiniciar.
 """
 import json
+import os
 from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
@@ -17,9 +18,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 app = FastAPI(title="API CMS Multi-blog")
+# Orígenes permitidos: localhost en desarrollo y, en producción, la URL del CMS
+# definida en la variable de entorno FRONTEND_URL (por ejemplo https://blog-cms.vercel.app).
+ORIGENES = ["http://localhost:5173", "http://127.0.0.1:5173"]
+if os.getenv("FRONTEND_URL"):
+    ORIGENES += [u.strip().rstrip("/") for u in os.environ["FRONTEND_URL"].split(",")]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=ORIGENES,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -141,6 +148,11 @@ def buscar(lista: list[dict], item_id: int, nombre: str) -> dict:
 
 
 # ---------- Blogs ----------
+
+@app.get("/")
+def raiz():
+    return {"servicio": "API CMS Multi-blog", "documentacion": "/docs"}
+
 
 @app.get("/api/blogs")
 def listar_blogs():
